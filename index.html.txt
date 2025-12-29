@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Oráculo Creator</title>
+<style>
+body {
+  margin: 0;
+  font-family: 'Segoe UI', sans-serif;
+  background: radial-gradient(circle at top, #2b003f, #0d0018);
+  color: #fff;
+}
+
+header {
+  text-align: center;
+  padding: 20px;
+  background: linear-gradient(90deg, #a855f7, #ec4899);
+  font-size: 28px;
+  font-weight: bold;
+}
+
+main {
+  display: flex;
+  gap: 20px;
+  padding: 20px;
+}
+
+.controls {
+  width: 280px;
+  background: rgba(255,255,255,0.08);
+  padding: 15px;
+  border-radius: 12px;
+}
+
+.controls h3 {
+  margin-top: 0;
+  color: #f0abfc;
+}
+
+.controls input, .controls textarea, .controls button {
+  width: 100%;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  border: none;
+  padding: 8px;
+  font-size: 14px;
+}
+
+.controls button {
+  background: linear-gradient(90deg, #9333ea, #ec4899);
+  color: white;
+  cursor: pointer;
+}
+
+.controls button:hover {
+  opacity: 0.85;
+}
+
+.canvas-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+canvas {
+  background: #1a002b;
+  border-radius: 16px;
+  box-shadow: 0 0 30px rgba(236,72,153,0.6);
+}
+
+.mode {
+  margin-bottom: 10px;
+}
+
+.mode button {
+  margin: 0 5px;
+  padding: 6px 12px;
+  border-radius: 20px;
+  border: none;
+  background: #7c3aed;
+  color: white;
+  cursor: pointer;
+}
+
+.mode button.active {
+  background: #ec4899;
+}
+</style>
+</head>
+<body>
+
+<header>Oráculo Creator</header>
+
+<main>
+  <div class="controls">
+    <h3>Editar Carta</h3>
+
+    <textarea id="text" placeholder="Texto da carta"></textarea>
+    <input type="file" id="imageInput" accept="image/*">
+    <button onclick="addCard()">Salvar carta</button>
+    <button onclick="downloadAll()">Baixar baralho</button>
+  </div>
+
+  <div class="canvas-area">
+    <div class="mode">
+      <button id="frontBtn" class="active" onclick="setMode('front')">Frente</button>
+      <button id="backBtn" onclick="setMode('back')">Verso</button>
+    </div>
+    <canvas id="cardCanvas" width="350" height="600"></canvas>
+  </div>
+</main>
+
+<script>
+const canvas = document.getElementById('cardCanvas');
+const ctx = canvas.getContext('2d');
+
+let mode = 'front';
+let cards = [];
+let currentImage = null;
+
+function drawBase() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle = '#2b0040';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  ctx.strokeStyle = '#ec4899';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(10,10,canvas.width-20,canvas.height-20);
+}
+
+drawBase();
+
+document.getElementById('imageInput').addEventListener('change', e => {
+  const img = new Image();
+  img.onload = () => {
+    currentImage = img;
+    render();
+  };
+  img.src = URL.createObjectURL(e.target.files[0]);
+});
+
+function render() {
+  drawBase();
+
+  if (currentImage) {
+    ctx.drawImage(currentImage, 40, 60, 270, 270);
+  }
+
+  const text = document.getElementById('text').value;
+  ctx.fillStyle = '#f5d0fe';
+  ctx.font = '20px serif';
+  ctx.textAlign = 'center';
+  wrapText(text, canvas.width / 2, 380, 260, 26);
+}
+
+function wrapText(text, x, y, maxWidth, lineHeight) {
+  const words = text.split(' ');
+  let line = '';
+
+  for (let n = 0; n < words.length; n++) {
+    let testLine = line + words[n] + ' ';
+    let metrics = ctx.measureText(testLine);
+    if (metrics.width > maxWidth && n > 0) {
+      ctx.fillText(line, x, y);
+      line = words[n] + ' ';
+      y += lineHeight;
+    } else {
+      line = testLine;
+    }
+  }
+  ctx.fillText(line, x, y);
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('frontBtn').classList.toggle('active', m==='front');
+  document.getElementById('backBtn').classList.toggle('active', m==='back');
+  render();
+}
+
+function addCard() {
+  const data = canvas.toDataURL();
+  cards.push({ side: mode, img: data });
+  alert(`Carta ${mode} salva`);
+}
+
+function downloadAll() {
+  cards.forEach((card, i) => {
+    const a = document.createElement('a');
+    a.href = card.img;
+    a.download = `carta_${i+1}_${card.side}.png`;
+    a.click();
+  });
+}
+
+document.getElementById('text').addEventListener('input', render);
+</script>
+
+</body>
+</html>
